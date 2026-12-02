@@ -1,0 +1,12 @@
+name: lotto-probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch one result window (the same public data the dhlottery.co.kr result page loads)
+        run: |
+          curl -sS -m 30 -A "Mozilla/5.0 (edenbit lotto weekly sync)" -H "X-Requested-With: XMLHttpRequest" \
+            -H "Referer: https://www.dhlottery.co.kr/lt645/result" \
+            "https://www.dhlottery.co.kr/lt645/selectPstLt645InfoNew.do?srchDir=center&srchLtEpsd=1252" -o out.txt -w "HTTP %{http_code} %{content_type}\n"
+          head -c 6000 out.txt
