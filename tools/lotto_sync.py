@@ -56,11 +56,11 @@ def main():
     older = [n for n in range(1, target + 1) if n not in have and n not in recent]
     # gentle history backfill: at most BACKFILL windows of 10 draws per run (newest gaps first)
     BACKFILL = 400 if full else 10
-    picked, seen_windows = [], 0
+    picked, windows, top = [], 0, None
     for n in sorted(older, reverse=True):
-        if seen_windows >= BACKFILL: break
-        if not picked or n <= picked[-1] - 10 or n not in range(picked[-1] - 9, picked[-1] + 1):
-            seen_windows += 1
+        if top is None or n <= top - 10:   # a new 10-draw window starts at n
+            if windows >= BACKFILL: break
+            windows += 1; top = n
         picked.append(n)
     missing = recent + [n for n in picked if n not in recent]
     requests = 0
