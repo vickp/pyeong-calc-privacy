@@ -27,4 +27,4 @@ jobs:
           git add lotto
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "lotto: draw $(python3 -c "import json;print(json.load(open('lotto/draws.json'))['latest'])")"
-          git push
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done; exit 1
