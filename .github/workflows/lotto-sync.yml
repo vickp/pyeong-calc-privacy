@@ -5,6 +5,7 @@ on:
     - cron: '10,40 12 * * 6'   # Sat 21:10 / 21:40 KST
     - cron: '30 14 * * 6'      # Sat 23:30 KST retry
     - cron: '0 1 * * 0,1'      # Sun/Mon 10:00 KST safety net
+    - cron: '17 18 * * *'      # daily 03:17 KST: slow history backfill (10 requests max)
   workflow_dispatch:
     inputs:
       all:

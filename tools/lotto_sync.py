@@ -6,7 +6,7 @@ one request per missing 10-draw window, and writes:
   lotto/draws.json   all draws, newest first
   lotto/latest.json  newest 20 draws (what the app polls)
 Row format: [no, "YYYY-MM-DD", [n1..n6], bonus, [prize1..prize5 per game], [winners1..winners5]]
-Usage: lotto_sync.py            # fetch only what's missing (normal weekly run)
+Usage: lotto_sync.py            # newest draws + up to 10 older windows (normal run)
        lotto_sync.py --all      # first-time backfill (polite: 2 s between requests)
 """
 import json, os, sys, time, datetime, urllib.request
@@ -52,7 +52,17 @@ def main():
         for r in json.load(open(path, encoding='utf-8'))['draws']:
             have[r[0]] = r
     target = expected_latest()
-    missing = [n for n in range(1 if full else max(1, target - 60), target + 1) if n not in have]
+    recent = [n for n in range(max(1, target - 60), target + 1) if n not in have]
+    older = [n for n in range(1, target + 1) if n not in have and n not in recent]
+    # gentle history backfill: at most BACKFILL windows of 10 draws per run (newest gaps first)
+    BACKFILL = 400 if full else 10
+    picked, seen_windows = [], 0
+    for n in sorted(older, reverse=True):
+        if seen_windows >= BACKFILL: break
+        if not picked or n <= picked[-1] - 10 or n not in range(picked[-1] - 9, picked[-1] + 1):
+            seen_windows += 1
+        picked.append(n)
+    missing = recent + [n for n in picked if n not in recent]
     requests = 0
     fails = 0
     while missing and requests < 400 and fails < 4:
