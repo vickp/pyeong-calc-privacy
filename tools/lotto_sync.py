@@ -54,12 +54,16 @@ def main():
     target = expected_latest()
     missing = [n for n in range(1 if full else max(1, target - 60), target + 1) if n not in have]
     requests = 0
-    while missing and requests < 200:
+    while missing and requests < 400:
         top = max(missing)
-        try:
-            got = fetch(top)
-        except Exception as e:
-            print('fetch %d failed: %s' % (top, e)); break
+        got = None
+        for attempt in range(3):
+            try:
+                got = fetch(top); break
+            except Exception as e:
+                print('fetch %d failed (%d): %s' % (top, attempt + 1, e)); time.sleep(10)
+        if got is None:
+            missing.remove(top); continue
         requests += 1
         if not got:
             print('no data for %d yet' % top); missing.remove(top); continue
