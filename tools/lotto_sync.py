@@ -29,7 +29,7 @@ def fetch(no):
         'User-Agent': 'Mozilla/5.0 (compatible; edenbit-lotto-weekly-sync)',
         'X-Requested-With': 'XMLHttpRequest',
         'Referer': 'https://www.dhlottery.co.kr/lt645/result'})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         body = json.loads(r.read().decode('utf-8'))
     rows = []
     for d in (body.get('data') or {}).get('list') or []:
@@ -54,23 +54,25 @@ def main():
     target = expected_latest()
     missing = [n for n in range(1 if full else max(1, target - 60), target + 1) if n not in have]
     requests = 0
-    while missing and requests < 400:
+    fails = 0
+    while missing and requests < 400 and fails < 4:
         top = max(missing)
         got = None
-        for attempt in range(3):
+        for attempt in range(2):
             try:
                 got = fetch(top); break
             except Exception as e:
-                print('fetch %d failed (%d): %s' % (top, attempt + 1, e)); time.sleep(10)
-        if got is None:
-            missing.remove(top); continue
+                print('fetch %d failed (%d): %s' % (top, attempt + 1, e), flush=True); time.sleep(5)
         requests += 1
+        if got is None:
+            fails += 1; missing.remove(top); continue
+        fails = 0
         if not got:
             print('no data for %d yet' % top); missing.remove(top); continue
         for r in got:
             have[r[0]] = r
         missing = [n for n in missing if n not in have and n != top]
-        time.sleep(2)
+        time.sleep(1.5)
     draws = sorted(have.values(), key=lambda r: -r[0])
     if not draws:
         print('nothing'); return 1
